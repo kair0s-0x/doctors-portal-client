@@ -1,18 +1,48 @@
-import React from "react";
+import { GoogleAuthProvider } from "firebase/auth";
+import React, { useContext, useState } from "react";
 import { useForm } from "react-hook-form";
+import toast from "react-hot-toast";
 import { FcGoogle } from "react-icons/fc";
-import { Link } from "react-router-dom";
-import SecondaryButton from "../../components/Home/SecondaryButton/SecondaryButton";
+import { MdAlternateEmail, MdRemoveRedEye } from "react-icons/md";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import SecondaryButton from "../../components/SecondaryButton/SecondaryButton";
+import { AuthContext } from "../../contexts/AuthProvider";
+
+const provider = new GoogleAuthProvider();
 
 const Login = () => {
+  const { login, providerSignUpAndLogin } = useContext(AuthContext);
+  const [showPass, setShowPass] = useState(true);
   const {
     register,
     formState: { errors },
     handleSubmit,
   } = useForm();
+  let navigate = useNavigate();
+  let location = useLocation();
+  let from = location.state?.from?.pathname || "/";
 
   const loginHandle = (data) => {
-    console.log(data);
+    const { email, password } = data;
+    login(email, password)
+      .then(() => {
+        toast.success("Successfully login");
+        navigate(from, { replace: true });
+      })
+      .catch((error) => {
+        toast.error(error.message);
+      });
+  };
+
+  const googleLoginHandler = () => {
+    providerSignUpAndLogin(provider)
+      .then(() => {
+        toast.success("Successfully login");
+        navigate(from, { replace: true });
+      })
+      .catch((error) => {
+        toast.error(error.message);
+      });
   };
   return (
     <div className=" min-h-screen mx-auto flex justify-center items-center  ">
@@ -26,11 +56,16 @@ const Login = () => {
             <label className="label">
               <span className="label-text">Email</span>
             </label>
-            <input
-              {...register("email", { required: "Email Address is required" })}
-              type="email"
-              className="input input-bordered w-full"
-            />
+            <div className="relative">
+              <input
+                {...register("email", {
+                  required: "Email Address is required",
+                })}
+                type="email"
+                className="  input input-bordered w-full"
+              />
+              <MdAlternateEmail className="absolute bottom-1/3 right-3" />
+            </div>
             {errors.email && (
               <p className="text-error" role="alert">
                 {errors.email?.message}
@@ -41,18 +76,30 @@ const Login = () => {
             <label className="label">
               <span className="label-text">Password</span>
             </label>
-            <input
-              {...register("password", { required: "Password is required" })}
-              type="password"
-              className="input input-bordered w-full"
-            />
+            <div className="relative">
+              <input
+                {...register("password", {
+                  required: "Password is required",
+                  minLength: {
+                    value: 6,
+                    message: "Password must be 6 characters or longer",
+                  },
+                })}
+                type={showPass ? "password" : "text"}
+                className="input input-bordered w-full"
+              />
+              <MdRemoveRedEye
+                onClick={() => setShowPass(!showPass)}
+                className="absolute bottom-1/3 right-3"
+              />
+            </div>
             {errors.password && (
               <p className="text-error" role="alert">
                 {errors.password?.message}
               </p>
             )}
             <label className="label">
-              <Link to="#" className="label-text-alt link link-hover">
+              <Link to="/forgot" className="label-text-alt link link-hover">
                 Forgot password?
               </Link>
             </label>
@@ -63,15 +110,18 @@ const Login = () => {
           <label className="label justify-center gap-1">
             <p className="label-text-alt ">New to Doctors Portal?</p>
             <Link
-              to="#"
+              to="/signup"
               className="label-text-alt link no-underline link-hover link-secondary"
             >
-              Forgot password?
+              Register now
             </Link>
           </label>
         </div>
         <div className="divider">OR</div>
-        <button className="btn btn-outline btn-primary">
+        <button
+          onClick={googleLoginHandler}
+          className="btn btn-outline btn-primary"
+        >
           <FcGoogle className="mr-1 w-7 h-7" />
           CONTINUE WITH GOOGLE
         </button>
